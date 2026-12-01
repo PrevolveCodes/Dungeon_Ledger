@@ -20,29 +20,31 @@ button,.button,input,select{font:inherit;border-radius:5px;border:1px solid var(
 main{padding:22px 0}.card,fieldset{background:#161a23ed;border:1px solid var(--line);border-radius:10px;padding:20px;min-width:0}.card:hover{border-color:#555041;box-shadow:0 0 18px #f59e0b08}label,p,footer{color:#bcc3cc}label{font-size:13px;font-weight:600}.grid,.profile,.columns,.metrics{display:grid;gap:14px}.profile{grid-template-columns:2fr 1fr 1fr 1fr;align-items:end}.grid,.columns{grid-template-columns:repeat(2,minmax(0,1fr))}nav{margin:20px 0;border-bottom:1px solid var(--line);gap:4px}nav button{border:0;border-radius:0;background:transparent;color:#abb3bf;border-bottom:3px solid transparent}nav button[aria-pressed=true]{color:#ffd487;border-color:var(--gold)}.primary{background:#edb456;color:#211b11;border-color:#f9cc83}
 .drop{display:grid;place-content:center;text-align:center;min-height:194px;border:1px dashed #518879;background:#12231f;cursor:pointer;padding:20px;border-radius:6px;color:#b8f3d9}.drop b{font:36px/1.4 Georgia;color:#71dfb2}.drop:hover,.over{background:#17382c}.drop:focus-within,.button:focus-within{outline:3px solid #69dab3}.file{position:absolute;width:1px;height:1px;opacity:0}.preview{max-width:100%;max-height:190px;display:block;margin:12px auto}.metrics{grid-template-columns:repeat(3,1fr);margin-bottom:14px}.metrics strong{display:block;font-size:26px;color:#90ecc7}.plot{height:220px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}th,legend{color:#e8bb74}fieldset label{display:block;margin-top:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b5ddcf}footer{padding:16px 0 32px;font-size:12px}[hidden]{display:none!important}#notice{color:#a7efd3;min-height:1.5em;margin:8px 0}
 @media(max-width:720px){.profile,.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.columns{grid-template-columns:1fr}.hero-inner{padding:32px 0}.portal{right:5%}nav{display:grid;grid-template-columns:1fr 1fr}nav button{text-align:left}.card{padding:15px}.button,header button{font-size:12px}}
-</style>
+textarea{display:block;width:100%;margin-top:5px;padding:10px;background:#0f131b;border:1px solid var(--line);border-radius:5px;color:inherit;font:inherit;resize:vertical}#fields{margin-bottom:14px}#history td:last-child{white-space:pre-wrap;min-width:140px;overflow-wrap:anywhere}#gear fieldset{border-top:3px solid #ba965b}#gear fieldset:nth-child(n+7){border-top-color:#51ad98}#gear fieldset:nth-child(n+10){border-top-color:#9986dc}.hero{background:radial-gradient(ellipse at 78% 65%,#5a4e78 0,transparent 48%),linear-gradient(110deg,#10141d,#232032 70%,#363047)}.portal{background:repeating-linear-gradient(90deg,#645792 0 9px,#8272aa 9px 17px)}
+.reference{margin:14px 0}.reference a{color:#89e0c3}</style>
 </head>
 <body>
 <header><div class="brand"><span class="sigil">◆</span> DUNGEON LEDGER</div><div class="actions"><button id="backup">↓ Export Profile (.JSON)</button><label class="button">↑ Import Profile (.JSON)<input id="restore" class="file" type="file" accept=".json"></label></div></header>
-<div class="hero"><div class="portal" aria-hidden="true"></div><div class="hero-inner"><div class="kicker">Minecraft Dungeons II · Player tracker</div><h1>Dungeon Ledger</h1><div class="badges"><span style="color:#bfcada">PC</span><span style="color:#86db84">Xbox</span><span style="color:#82adff">PlayStation</span><span style="color:#ff8991">Nintendo Switch</span></div></div></div>
+<div class="hero"><div class="portal" aria-hidden="true"></div><div class="hero-inner"><div class="kicker">Minecraft Dungeons II · Hero journal</div><h1>Dungeon Ledger</h1><div class="badges"><span style="color:#bfcada">PC</span><span style="color:#86db84">Xbox</span><span style="color:#82adff">PlayStation</span><span style="color:#ff8991">Nintendo Switch</span></div></div></div>
 <main>
-<section class="card profile" aria-label="Player profile"><label>Player name<input id="player" maxlength="48"></label><label>Platform<select id="platform"></select></label><label>Power level<input id="power" type="number" min="0" step="1"></label><label>Avatar<select id="avatar"></select></label></section>
+<section class="card profile" aria-label="Player profile"><label>Hero name<input id="player" maxlength="48"></label><label>Platform<select id="platform"></select></label><label>Hero power<input id="power" type="number" min="0" step="1"></label><label>Avatar<select id="avatar"></select></label></section>
 <nav aria-label="Tracker sections"></nav>
 <div id="notice" role="status"></div>
-<section id="scanner" class="columns"><div class="card"><h2>Screenshot scanner</h2><p>Add screenshots from the same entry together or in separate batches. Compare any differing values before saving.</p><label class="drop"><b aria-hidden="true">⇧</b>Drop screenshots or browse<input class="file" id="shot" multiple type="file" accept="image/*"></label><div id="previews"></div><p id="ocr" role="status">PNG, JPEG, or WebP · Up to 16 MB each</p></div>
-<form class="card" id="runForm"><h2>Review stats</h2><p>Check the numbers before saving. Leave unavailable stats blank.</p><div class="grid" id="fields"></div><p><button class="primary" id="saveRun">Save entry</button></p></form></section>
-<section id="importer" class="card" hidden><h2>PC log &amp; save importer</h2><p>Import structured JSON exports or labeled text logs. Each record needs at least one numeric stat. Native binary saves require conversion.</p><label class="drop"><b aria-hidden="true">⇧</b>Drop a .json or .txt file or browse<input class="file" id="log" type="file" accept=".json,.txt"></label><details><summary>Supported formats and examples</summary><p>JSON accepts an entry, an array, or an object with a runs array. TXT accepts one entry per line, with fields separated by semicolons. Dates are optional ISO timestamps. Result can be Win, Loss, or Unknown.</p><pre>[{"name":"Inventory check","damage":1200,"kills":43,"healing":80,"power":18,"result":"Win"}]</pre><pre>name=Inventory check; damage=1200; kills=43; healing=80; power=18; result=Win</pre></details></section>
-<section id="dashboard" hidden><div class="metrics" id="metrics"></div><div class="columns" id="charts"></div><div class="card" style="margin-top:14px"><h2>Stat history</h2><div class="grid"><label>Search entries<input id="query" type="search"></label><label>Filter result<select id="filter"><option>All results</option><option>Win</option><option>Loss</option><option>Unknown</option></select></label></div><p id="count"></p><div class="scroll"><table><thead><tr><th>Date</th><th>Entry name</th><th>Platform</th><th>Damage</th><th>Kills</th><th>Healing</th><th>Power</th><th>Result</th></tr></thead><tbody id="history"></tbody></table></div></div></section>
-<section id="loadout" class="card" hidden><h2>Build &amp; gear loadout</h2><p>Record your equipped items and enchantments. Changes save as you type.</p><div class="grid" id="gear"></div></section>
+<section id="scanner" class="columns"><div class="card"><h2>Inventory scanner</h2><p>Open your inventory and capture your hero overview. Add an Effects &amp; Stats panel or an item card as another screenshot. Check icon-only values against the image and enter them by hand.</p><label class="drop"><b aria-hidden="true">⇧</b>Drop screenshots or browse<input class="file" id="shot" multiple type="file" accept="image/*"></label><details class="reference"><summary>Which screen should I capture?</summary><p>Start with your hero’s equipped gear visible. For a second capture, select a weapon or open Effects &amp; Stats so its labels and values are readable.</p><a href="https://www.minecraft.net/en-us/article/minecraft-dungeons-ii-gameplay-systems" target="_blank" rel="noopener">View Mojang’s inventory example</a></details><div id="previews"></div><p id="ocr" role="status">PNG, JPEG, or WebP · Up to 16 MB each</p></div>
+<form class="card" id="runForm"><h2>Hero snapshot</h2><p>Record the hero values you can see. Use notes for item effects, damage ranges, or where you found a piece of gear.</p><div class="grid" id="fields"></div><label>Equipment &amp; exploration notes<textarea id="notes" rows="3" maxlength="4000"></textarea></label><p><button class="primary" id="saveRun">Save snapshot</button></p></form></section>
+<section id="importer" class="card" hidden><h2>PC journal import</h2><p>Import hero snapshots from a JSON or TXT journal. For a full Dungeon Ledger backup, use Import Profile at the top of the page. Native game saves need conversion to the format below.</p><label class="drop"><b aria-hidden="true">⇧</b>Drop a .json or .txt file or browse<input class="file" id="log" type="file" accept=".json,.txt"></label><details><summary>Supported formats and examples</summary><p>JSON accepts an entry, an array, or an object with a runs array. TXT accepts one entry per line, with fields separated by semicolons. Dates are optional ISO timestamps. Use level for hero level, power for hero power, emeralds for your balance, and notes for item details.</p><pre>[{"name":"Inventory check","level":12,"power":18,"emeralds":80}]</pre><pre>name=Inventory check; level=12; power=18; emeralds=80</pre></details></section>
+<section id="dashboard" hidden><div class="metrics" id="metrics"></div><div class="columns" id="charts"></div><div class="card" style="margin-top:14px"><h2>Hero journal</h2><div class="grid"><label>Search names or notes<input id="query" type="search"></label><label>Platform<select id="filter"><option>All platforms</option></select></label></div><p id="count"></p><div class="scroll"><table><thead><tr><th>Date</th><th>Entry name</th><th>Platform</th><th>Hero level</th><th>Hero power</th><th>Emeralds</th><th>Journal notes</th></tr></thead><tbody id="history"></tbody></table></div></div></section>
+<section id="loadout" class="card" hidden><h2>Equipped gear</h2><p>Track both weapons, four armor pieces, three active artifacts, and three passive talismans. Item effects and enchantments save as you type.</p><div class="grid" id="gear"></div></section>
 </main><footer>Independent fan-made tracker · Profiles stay in this browser. Export a backup to move devices.</footer>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const platforms=['PC','Xbox','PS5','Switch'], avatars=['⚔ Swords','◆ Emerald','⛨ Shield','✦ Star'];
-const slots=['Melee weapon','Ranged weapon','Armor','Artifact 1','Artifact 2','Artifact 3'];
-const stats={damage:'Damage Dealt',kills:'Enemies Defeated',healing:'Healing Done',power:'Power Level'};
+const slots=['Melee weapon','Ranged weapon','Helmet','Chestplate','Leggings','Boots','Artifact 1','Artifact 2','Artifact 3','Talisman 1','Talisman 2','Talisman 3'];
+const stats={level:'Hero level',power:'Hero power',emeralds:'Emeralds'};
+const legacyStats={damage:'Damage Dealt',kills:'Enemies Defeated',healing:'Healing Done'};
 const key='dungeon-ledger-v1', outcomes=['Unknown','Win','Loss'];
-const fresh=()=>({version:1,profile:{player:'Adventurer',platform:'PC',power:null,avatar:avatars[0]},gear:slots.map(()=>({item:'',enchants:''})),runs:[]});
+const fresh=()=>({version:2,profile:{player:'Adventurer',platform:'PC',power:null,avatar:avatars[0]},gear:slots.map(()=>({item:'',enchants:''})),runs:[]});
 let state=fresh(), plots=[], busy=false, blocked=false;
 function say(message){$('notice').textContent=message}
 function persist(){try{if(blocked)throw Error();localStorage.setItem(key,JSON.stringify(state));return true}catch{say('Local saving is unavailable. Export your profile before leaving.');return false}}
@@ -54,19 +56,28 @@ function numeric(value){
 function string(v,max){if(typeof v!=='string'||v.length>max)throw Error('Invalid text field.');return v}
 function choice(v,allowed){if(!allowed.includes(v))throw Error('Unrecognized option.');return v}
 function normalize(r,platform){
-  if(!r||typeof r!=='object'||Array.isArray(r))throw Error('Expected a run record.');
+  if(!r||typeof r!=='object'||Array.isArray(r))throw Error('Expected a snapshot.');
   const date=r.date===undefined?new Date():new Date(string(r.date,64));
-  if(!Number.isFinite(+date))throw Error('Invalid run date.');
+  if(!Number.isFinite(+date))throw Error('Invalid snapshot date.');
   const run={date:date.toISOString(),mission:string(r.name??r.mission??'',100).trim()||'Stat entry',platform:choice(r.platform??platform,platforms),result:choice(r.result??'Unknown',outcomes)};
-  for(const [k,label] of Object.entries(stats))run[k]=numeric(r[k]??r[label]);
-  if(Object.keys(stats).every(k=>run[k]===null))throw Error('Enter at least one stat.');
+  run.notes=string(r.notes??'',4000);
+  for(const [k,label] of Object.entries({...stats,...legacyStats}))run[k]=numeric(r[k]??r[label]??(k==='power'?r['Power Level']:null));
+  if(!run.notes.trim()&&Object.keys({...stats,...legacyStats}).every(k=>run[k]===null))throw Error('Add a hero value or a journal note.');
   return run
 }
 function validate(data){
-  if(data?.version!==1||!Array.isArray(data.runs)||!Array.isArray(data.gear)||data.gear.length!==6)throw Error('Expected a Dungeon Ledger v1 backup.');
+  if(![1,2].includes(data?.version)||!Array.isArray(data.runs)||!Array.isArray(data.gear)||data.gear.length!==(data.version===1?6:12))throw Error('Expected a Dungeon Ledger profile backup.');
   const p=data.profile, next=fresh();
   next.profile={player:string(p.player,48),platform:choice(p.platform,platforms),avatar:choice(p.avatar,avatars),power:numeric(p.power)};
-  next.gear=data.gear.map(g=>({item:string(g.item,100),enchants:string(g.enchants,200)}));
+  const gear=data.gear.map(g=>({item:string(g.item,100),enchants:string(g.enchants,200)}));
+  if(data.version===1){
+    // Keep the old unslotted armor separately until the player identifies it.
+    next.legacyArmor=gear[2];
+    [0,1,6,7,8].forEach((slot,i)=>next.gear[slot]=gear[[0,1,3,4,5][i]]);
+  }else{
+    next.gear=gear;
+    if(data.legacyArmor)next.legacyArmor={item:string(data.legacyArmor.item,100),enchants:string(data.legacyArmor.enchants,200)}
+  }
   next.runs=data.runs.map(r=>normalize(r,next.profile.platform));return next
 }
 try{const raw=localStorage.getItem(key);if(raw)state=validate(JSON.parse(raw))}catch{blocked=true;say('Saved profile could not be read. Import a backup to resume local saving.')}
@@ -78,22 +89,25 @@ function input(parent,title,id,type='text',max=100){
   el.id=id;label.append(el);parent.append(label);return el
 }
 input($('fields'),'Entry name (optional)','mission');
-options(input($('fields'),'Result (optional)','result','select'),outcomes);
+options($('filter'),platforms);
 for(const [k,title] of Object.entries(stats))input($('fields'),title,'run-'+k,'number');
 function profileUI(){
   for(const [k,v] of Object.entries(state.profile))$(k).value=v??'';
   $('gear').replaceChildren();slots.forEach((slot,i)=>{
     const box=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=slot;box.append(legend);$('gear').append(box);
-    for(const [k,title,max] of [['item','Item name',100],['enchants','Enchantments',200]]){
+    for(const [k,title,max] of [['item','Item name',100],['enchants',i>=9?'Passive effects & notes':'Enchantments & effects',200]]){
       const el=input(box,title,k+i,'text',max);el.value=state.gear[i][k];el.oninput=()=>{state.gear[i][k]=el.value;persist()}
     }
-  })
+  });
+  if(state.legacyArmor?.item||state.legacyArmor?.enchants){
+    const note=document.createElement('p');note.textContent='Armor from earlier profile: '+[state.legacyArmor.item,state.legacyArmor.enchants].filter(Boolean).join(' · ');$('gear').append(note)
+  }
 }
 profileUI();
 for(const k of Object.keys(state.profile))$(k).oninput=()=>{
   try{state.profile[k]=k==='power'?numeric($(k).value):$(k).value;persist()}catch(e){say(e.message)}
 };
-const sections={scanner:'Screenshot scanner',importer:'PC importer',dashboard:'Stats dashboard',loadout:'Gear loadout'};
+const sections={scanner:'Inventory scanner',importer:'PC journal import',dashboard:'Hero progression',loadout:'Equipped gear'};
 function show(id){
   for(const k of Object.keys(sections)){$(k).hidden=k!==id;$('tab-'+k).setAttribute('aria-pressed',String(k===id))}
   if(id==='dashboard')dashboard()
@@ -112,17 +126,16 @@ function acceptFile(id,action){
 }
 function readStats(text){
   const labels={
-    damage:'(?:total\\s+)?damage\\s+(?:dealt|done)',
-    kills:'(?:enemies|mobs)\\s+(?:defeated|killed)',
-    healing:'(?:total\\s+)?healing\\s+(?:done|dealt)',
-    power:'power\\s+(?:level|lvl\\.?)'
+    level:'(?:hero|player|character)\\s+(?:level|lvl\\.?)',
+    power:'(?:hero\\s+power(?:\\s+level)?|^\\s*power\\s+level)',
+    emeralds:'emeralds?'
   };
   const readings=[];
   const number='([0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)';
   const gap='[ \\t:|–—-]*(?:\\n[ \\t]*)?';
   const lines=text.replace(/\r/g,'').replace(/\u00a0/g,' ');
   for(const [key,label] of Object.entries(labels)){
-    const after=new RegExp('\\b'+label+gap+number+'(?![\\w.,%]|\\s*[-–]\\s*\\d)','i');
+    const after=new RegExp('(?:^|\\b)(?:'+label+')'+gap+number+'(?![\\w.,%]|\\s*[-–]\\s*\\d)','im');
     const before=new RegExp('(?:^|\\n)[ \\t]*'+number+'[ \\t:|–—-]+(?:'+label+')\\b','i');
     const match=lines.match(after)||lines.match(before);
     if(match){try{readings.push([key,numeric(match[1])])}catch{}}
@@ -173,7 +186,8 @@ async function scan(files){
         if(recognized){
           const details=document.createElement('details'),heading=document.createElement('summary'),raw=document.createElement('pre');
           heading.textContent='Recognized text';raw.textContent=recognized;details.append(heading,raw);
-          details.open=!readings.length;entry.append(details)
+          details.open=!readings.length;entry.append(details);
+          const use=document.createElement('button');use.type='button';use.textContent='Add text to journal notes';use.onclick=()=>{const notes=$('notes'),addition=[notes.value,recognized].filter(Boolean).join('\n');if(addition.length>notes.maxLength){say('Select the relevant recognized text and copy it into journal notes (4,000 characters maximum).');return}notes.value=addition;use.disabled=true};details.append(use)
         }
         entry.open=Boolean(conflicts.length||!readings.length)
       }catch{summary.textContent=file.name+' — scan failed. Enter its stats manually.'}
@@ -189,7 +203,7 @@ async function scan(files){
 acceptFile('shot',scan);
 $('runForm').onsubmit=e=>{
   e.preventDefault();if(busy)return;
-  try{const r={mission:$('mission').value,result:$('result').value};
+  try{const r={mission:$('mission').value,notes:$('notes').value};
     for(const k of Object.keys(stats))r[k]=$('run-'+k).value;
     state.runs.push(normalize(r,state.profile.platform));if(persist())say('Entry saved.');e.target.reset();clearScreenshots();show('dashboard')
   }catch(err){say(err.message)}
@@ -205,25 +219,25 @@ function parseText(text){
 acceptFile('log',async file=>{
   if(!/\.(json|txt)$/i.test(file.name)||file.size>8*1024*1024)throw Error('Choose a JSON or TXT log under 8 MB.');
   const text=(await file.text()).trim(),data=/\.json$/i.test(file.name)?JSON.parse(text):parseText(text);
-  const list=Array.isArray(data)?data:data?.runs??[data];if(!Array.isArray(list)||!list.length)throw Error('No run records found.');
-  const runs=list.map((r,i)=>{try{return normalize(r,'PC')}catch(e){throw Error('Record '+(i+1)+': '+e.message+' No runs imported.')}});
-  state.runs=state.runs.concat(runs);if(persist())say('Imported '+runs.length+' runs.');show('dashboard')
+  const list=Array.isArray(data)?data:data?.runs??[data];if(!Array.isArray(list)||!list.length)throw Error('No hero snapshots found.');
+  const runs=list.map((r,i)=>{try{return normalize(r,'PC')}catch(e){throw Error('Record '+(i+1)+': '+e.message+' No snapshots imported.')}});
+  state.runs=state.runs.concat(runs);if(persist())say('Imported '+runs.length+' snapshots.');show('dashboard')
 });
 function historyTable(){
   const q=$('query').value.trim().toLowerCase(),f=$('filter').value;
-  const list=state.runs.filter(r=>r.mission.toLowerCase().includes(q)&&(f==='All results'||r.result===f)).sort((a,b)=>b.date.localeCompare(a.date));
-  $('history').replaceChildren();for(const r of list){const row=$('history').insertRow();for(const v of [new Date(r.date).toLocaleString(),r.mission,r.platform,r.damage,r.kills,r.healing,r.power,r.result])row.insertCell().textContent=v?.toLocaleString()??'—'}
+  const list=state.runs.filter(r=>(r.mission+' '+r.notes).toLowerCase().includes(q)&&(f==='All platforms'||r.platform===f)).sort((a,b)=>b.date.localeCompare(a.date));
+  $('history').replaceChildren();for(const r of list){const row=$('history').insertRow();for(const v of [new Date(r.date).toLocaleString(),r.mission,r.platform,r.level,r.power,r.emeralds,[r.notes,...Object.entries(legacyStats).filter(([k])=>r[k]!=null).map(([k,label])=>label+' '+r[k]),r.result==='Unknown'?'':r.result].filter(Boolean).join(' · ')||'—'])row.insertCell().textContent=v?.toLocaleString()??'—'}
   $('count').textContent=list.length?list.length+' matching entries':'No matching entries.'
 }
 $('query').oninput=$('filter').onchange=historyTable;
 function dashboard(){
-  const runs=[...state.runs].sort((a,b)=>a.date.localeCompare(b.date)),known=runs.filter(r=>r.result!=='Unknown');
+  const runs=[...state.runs].sort((a,b)=>a.date.localeCompare(b.date));
   $('metrics').replaceChildren();
-  for(const [label,value] of [['Saved entries',runs.length],['Lifetime kills',runs.some(r=>r.kills!==null)?runs.reduce((n,r)=>n+(r.kills??0),0):'—'],['Win rate',known.length?Math.round(100*known.filter(r=>r.result==='Win').length/known.length)+'%':'—']]){
+  for(const [label,value] of [['Snapshots',runs.length],['Latest hero level',runs.filter(r=>r.level!=null).at(-1)?.level??'—'],['Latest recorded power',runs.filter(r=>r.power!=null).at(-1)?.power??'—']]){
     const el=document.createElement('div');el.className='card';const name=document.createElement('small'),v=document.createElement('strong');name.textContent=label;v.textContent=value.toLocaleString();el.append(name,v);$('metrics').append(el)
   }
   plots.forEach(c=>c.destroy());plots=[];$('charts').replaceChildren();
-  for(const [k,color] of [['damage','#f5b954'],['power','#48cda0']]){
+  for(const [k,color] of [['level','#f5b954'],['power','#48cda0']]){
     const el=document.createElement('div'),title=document.createElement('h3');el.className='card';title.textContent=stats[k];el.append(title);$('charts').append(el);
     const data=runs.filter(r=>r[k]!==null);
     if(!window.Chart||!data.length){el.append(!data.length?'Save an entry with this stat to start the chart.':'Chart unavailable. Values appear in stat history.');continue}
@@ -239,7 +253,7 @@ $('backup').onclick=()=>{
 };
 acceptFile('restore',async file=>{
   const data=validate(JSON.parse(await file.text()));
-  if(!confirm('Replace this browser profile with '+data.profile.player+' and '+data.runs.length+' saved runs?'))return;
+  if(!confirm('Replace this browser profile with '+data.profile.player+' and '+data.runs.length+' saved snapshots?'))return;
   if(busy)throw Error('Finish the screenshot scan before restoring a profile.');
   state=data;blocked=false;profileUI();$('runForm').reset();clearScreenshots();
   if(persist())say('Profile restored.');show('dashboard')
