@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dungeon Ledger | MCD2 Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js"></script>
+<!-- REPLACE WITH MCD2 BANNER URL -->
+<!-- Example: --banner:url("images/banner.jpg"); --stone:url("images/stone.jpg"); -->
+<style>
+:root{color-scheme:dark;--banner:none;--stone:none;--gold:#f59e0b;--green:#10b981;--line:#343943}
+*{box-sizing:border-box}body{margin:0;background:#0d0f14 var(--stone) center/cover fixed;color:#f5f1e7;font:15px/1.5 Inter,Arial,sans-serif}
+header,main,footer,.hero-inner{width:min(1120px,94%);margin:auto}header,nav,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;padding:16px 0}.brand,h1,h2,h3{font-family:Cinzel,Georgia,serif}.brand{font-weight:900;letter-spacing:.06em}.sigil{color:var(--gold);font-size:24px;vertical-align:middle}
+button,.button,input,select{font:inherit;border-radius:5px;border:1px solid var(--line);padding:9px 12px;color:inherit;background:#202530}button,.button{cursor:pointer;font-weight:600}button:hover,.button:hover{border-color:var(--gold)}:focus-visible{outline:3px solid #69dab3;outline-offset:2px}button:disabled{opacity:.55}input,select{display:block;width:100%;background:#0f131b;margin-top:5px;min-width:0}
+.hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(100deg,#14151c 22%,#29252b 66%,#41403a);border-block:1px solid #544331}.hero:after{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(90deg,#11131af5,transparent 92%),var(--banner);background-size:cover;background-position:center}
+.hero-inner{padding:42px 0}.kicker,th,small{font:700 11px/1.6 Inter,sans-serif;letter-spacing:.13em;text-transform:uppercase}.kicker{color:#f4bc61}h1{font-size:clamp(38px,6vw,74px);line-height:1.06;margin:9px 0 18px;letter-spacing:-.04em}h2{margin:0 0 6px;font-size:25px}h3{margin:0 0 8px}.badges span{display:inline-block;margin:3px 5px 0 0;padding:3px 9px;border:1px solid currentColor;border-radius:4px;font-size:12px;background:#11151ad9}
+.portal{position:absolute;z-index:-2;right:13%;bottom:-14px;width:148px;height:190px;border:19px solid #454348;border-top-color:#686065;background:repeating-linear-gradient(90deg,#ad6124 0 9px,#d98d36 9px 17px);box-shadow:0 0 60px #b4713488,inset 0 0 40px #342221,18px 18px #282932,-18px 18px #36363f,35px 50px #272830,-35px 50px #35343b;transform:skewY(-5deg)}
+main{padding:22px 0}.card,fieldset{background:#161a23ed;border:1px solid var(--line);border-radius:10px;padding:20px;min-width:0}.card:hover{border-color:#555041;box-shadow:0 0 18px #f59e0b08}label,p,footer{color:#bcc3cc}label{font-size:13px;font-weight:600}.grid,.profile,.columns,.metrics{display:grid;gap:14px}.profile{grid-template-columns:2fr 1fr 1fr 1fr;align-items:end}.grid,.columns{grid-template-columns:repeat(2,minmax(0,1fr))}nav{margin:20px 0;border-bottom:1px solid var(--line);gap:4px}nav button{border:0;border-radius:0;background:transparent;color:#abb3bf;border-bottom:3px solid transparent}nav button[aria-pressed=true]{color:#ffd487;border-color:var(--gold)}.primary{background:#edb456;color:#211b11;border-color:#f9cc83}
+.drop{display:grid;place-content:center;text-align:center;min-height:194px;border:1px dashed #518879;background:#12231f;cursor:pointer;padding:20px;border-radius:6px;color:#b8f3d9}.drop b{font:36px/1.4 Georgia;color:#71dfb2}.drop:hover,.over{background:#17382c}.drop:focus-within,.button:focus-within{outline:3px solid #69dab3}.file{position:absolute;width:1px;height:1px;opacity:0}.preview{max-width:100%;max-height:190px;display:block;margin:12px auto}.metrics{grid-template-columns:repeat(3,1fr);margin-bottom:14px}.metrics strong{display:block;font-size:26px;color:#90ecc7}.plot{height:220px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);white-space:nowrap}th,legend{color:#e8bb74}fieldset label{display:block;margin-top:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b5ddcf}footer{padding:16px 0 32px;font-size:12px}[hidden]{display:none!important}#notice{color:#a7efd3;min-height:1.5em;margin:8px 0}
+@media(max-width:720px){.profile,.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.columns{grid-template-columns:1fr}.hero-inner{padding:32px 0}.portal{right:5%}nav{display:grid;grid-template-columns:1fr 1fr}nav button{text-align:left}.card{padding:15px}.button,header button{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="sigil">◆</span> DUNGEON LEDGER</div><div class="actions"><button id="backup">↓ Export Profile (.JSON)</button><label class="button">↑ Import Profile (.JSON)<input id="restore" class="file" type="file" accept=".json"></label></div></header>
+<div class="hero"><div class="portal" aria-hidden="true"></div><div class="hero-inner"><div class="kicker">Minecraft Dungeons II · Player tracker</div><h1>Dungeon Ledger</h1><div class="badges"><span style="color:#bfcada">PC</span><span style="color:#86db84">Xbox</span><span style="color:#82adff">PlayStation</span><span style="color:#ff8991">Nintendo Switch</span></div></div></div>
+<main>
+<section class="card profile" aria-label="Player profile"><label>Player name<input id="player" maxlength="48"></label><label>Platform<select id="platform"></select></label><label>Power level<input id="power" type="number" min="0" step="1"></label><label>Avatar<select id="avatar"></select></label></section>
+<nav aria-label="Tracker sections"></nav>
+<div id="notice" role="status"></div>
+<section id="scanner" class="columns"><div class="card"><h2>Screenshot scanner</h2><p>Choose an English mission summary or inventory image from your PC, Switch transfer, PS App, or Xbox app.</p><label class="drop"><b aria-hidden="true">⇧</b>Drop a screenshot or browse<input class="file" id="shot" type="file" accept="image/*"></label><img id="preview" class="preview" alt="Selected screenshot" hidden><p id="ocr" role="status">PNG, JPEG, or WebP · Up to 16 MB</p></div>
+<form class="card" id="runForm"><h2>Review run</h2><p>Check the numbers before saving. Leave unavailable stats blank.</p><div class="grid" id="fields"></div><p><button class="primary" id="saveRun">Save Run</button></p></form></section>
+<section id="importer" class="card" hidden><h2>PC log &amp; save importer</h2><p>Import structured JSON exports or labeled text logs. Each record needs at least one numeric stat. Native binary saves require conversion.</p><label class="drop"><b aria-hidden="true">⇧</b>Drop a .json or .txt file or browse<input class="file" id="log" type="file" accept=".json,.txt"></label><details><summary>Supported formats and examples</summary><p>JSON accepts a run, an array, or an object with a runs array. TXT accepts one run per line, with fields separated by semicolons. Dates are optional ISO timestamps. Result can be Win, Loss, or Unknown.</p><pre>[{"mission":"Crypt","damage":1200,"kills":43,"healing":80,"power":18,"result":"Win"}]</pre><pre>mission=Crypt; damage=1200; kills=43; healing=80; power=18; result=Win</pre></details></section>
+<section id="dashboard" hidden><div class="metrics" id="metrics"></div><div class="columns" id="charts"></div><div class="card" style="margin-top:14px"><h2>Match history</h2><div class="grid"><label>Search mission<input id="query" type="search"></label><label>Filter result<select id="filter"><option>All results</option><option>Win</option><option>Loss</option><option>Unknown</option></select></label></div><p id="count"></p><div class="scroll"><table><thead><tr><th>Date</th><th>Mission</th><th>Platform</th><th>Damage</th><th>Kills</th><th>Healing</th><th>Power</th><th>Result</th></tr></thead><tbody id="history"></tbody></table></div></div></section>
+<section id="loadout" class="card" hidden><h2>Build &amp; gear loadout</h2><p>Record your equipped items and enchantments. Changes save as you type.</p><div class="grid" id="gear"></div></section>
+</main><footer>Independent fan-made tracker · Profiles stay in this browser. Export a backup to move devices.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const platforms=['PC','Xbox','PS5','Switch'], avatars=['⚔ Swords','◆ Emerald','⛨ Shield','✦ Star'];
+const slots=['Melee weapon','Ranged weapon','Armor','Artifact 1','Artifact 2','Artifact 3'];
+const stats={damage:'Damage Dealt',kills:'Enemies Defeated',healing:'Healing Done',power:'Power Level'};
+const key='dungeon-ledger-v1', outcomes=['Unknown','Win','Loss'];
+const fresh=()=>({version:1,profile:{player:'Adventurer',platform:'PC',power:null,avatar:avatars[0]},gear:slots.map(()=>({item:'',enchants:''})),runs:[]});
+let state=fresh(), plots=[], busy=false, blocked=false, previewURL;
+function say(message){$('notice').textContent=message}
+function persist(){try{if(blocked)throw Error();localStorage.setItem(key,JSON.stringify(state));return true}catch{say('Local saving is unavailable. Export your profile before leaving.');return false}}
+function numeric(value){
+  if(value==null||value==='')return null;
+  if(!['string','number'].includes(typeof value)||!/^\d+(?:,\d{3})*$/.test(String(value)))throw Error('Stats must be nonnegative whole numbers.');
+  const n=Number(String(value).replaceAll(',',''));if(!Number.isSafeInteger(n))throw Error('Stat exceeds the supported range.');return n
+}
+function string(v,max){if(typeof v!=='string'||v.length>max)throw Error('Invalid text field.');return v}
+function choice(v,allowed){if(!allowed.includes(v))throw Error('Unrecognized option.');return v}
+function normalize(r,platform){
+  if(!r||typeof r!=='object'||Array.isArray(r))throw Error('Expected a run record.');
+  const date=r.date===undefined?new Date():new Date(string(r.date,64));
+  if(!Number.isFinite(+date))throw Error('Invalid run date.');
+  const run={date:date.toISOString(),mission:string(r.mission??'',100).trim()||'Unnamed mission',platform:choice(r.platform??platform,platforms),result:choice(r.result??'Unknown',outcomes)};
+  for(const [k,label] of Object.entries(stats))run[k]=numeric(r[k]??r[label]);
+  if(Object.keys(stats).every(k=>run[k]===null))throw Error('Enter at least one stat.');
+  return run
+}
+function validate(data){
+  if(data?.version!==1||!Array.isArray(data.runs)||!Array.isArray(data.gear)||data.gear.length!==6)throw Error('Expected a Dungeon Ledger v1 backup.');
+  const p=data.profile, next=fresh();
+  next.profile={player:string(p.player,48),platform:choice(p.platform,platforms),avatar:choice(p.avatar,avatars),power:numeric(p.power)};
+  next.gear=data.gear.map(g=>({item:string(g.item,100),enchants:string(g.enchants,200)}));
+  next.runs=data.runs.map(r=>normalize(r,next.profile.platform));return next
+}
+try{const raw=localStorage.getItem(key);if(raw)state=validate(JSON.parse(raw))}catch{blocked=true;say('Saved profile could not be read. Import a backup to resume local saving.')}
+function options(el,values){values.forEach(v=>el.add(new Option(v,v)))}
+options($('platform'),platforms);options($('avatar'),avatars);
+function input(parent,title,id,type='text',max=100){
+  const label=document.createElement('label'),el=document.createElement(type==='select'?'select':'input');
+  label.textContent=title;if(el.tagName==='INPUT'){el.type=type;el.maxLength=max;if(type==='number'){el.min=0;el.step=1}}
+  el.id=id;label.append(el);parent.append(label);return el
+}
+input($('fields'),'Mission','mission');
+options(input($('fields'),'Result','result','select'),outcomes);
+for(const [k,title] of Object.entries(stats))input($('fields'),title,'run-'+k,'number');
+function profileUI(){
+  for(const [k,v] of Object.entries(state.profile))$(k).value=v??'';
+  $('gear').replaceChildren();slots.forEach((slot,i)=>{
+    const box=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=slot;box.append(legend);$('gear').append(box);
+    for(const [k,title,max] of [['item','Item name',100],['enchants','Enchantments',200]]){
+      const el=input(box,title,k+i,'text',max);el.value=state.gear[i][k];el.oninput=()=>{state.gear[i][k]=el.value;persist()}
+    }
+  })
+}
+profileUI();
+for(const k of Object.keys(state.profile))$(k).oninput=()=>{
+  try{state.profile[k]=k==='power'?numeric($(k).value):$(k).value;persist()}catch(e){say(e.message)}
+};
+const sections={scanner:'Screenshot scanner',importer:'PC importer',dashboard:'Stats dashboard',loadout:'Gear loadout'};
+function show(id){
+  for(const k of Object.keys(sections)){$(k).hidden=k!==id;$('tab-'+k).setAttribute('aria-pressed',String(k===id))}
+  if(id==='dashboard')dashboard()
+}
+for(const [id,title] of Object.entries(sections)){
+  const b=document.createElement('button');b.id='tab-'+id;b.textContent=title;b.setAttribute('aria-controls',id);b.onclick=()=>show(id);document.querySelector('nav').append(b)
+}
+show('scanner');
+function acceptFile(id,action){
+  const el=$(id),zone=el.parentElement;
+  async function handle(file){if(!file)return;try{await action(file)}catch(e){say(e.message)}finally{el.value=''}}
+  el.onchange=()=>handle(el.files[0]);
+  if(!zone.classList.contains('drop'))return;
+  zone.ondragover=e=>{e.preventDefault();zone.classList.add('over')};zone.ondragleave=()=>zone.classList.remove('over');
+  zone.ondrop=e=>{e.preventDefault();zone.classList.remove('over');handle(e.dataTransfer.files[0])}
+}
+async function scan(file){
+  if(busy)return;if(!file.type.startsWith('image/')||file.size>16*1024*1024)throw Error('Choose an image under 16 MB.');
+  busy=true;$('shot').disabled=$('saveRun').disabled=true;
+  Object.keys(stats).forEach(k=>$('run-'+k).value='');
+  URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(file);$('preview').src=previewURL;$('preview').hidden=false;
+  let worker;$('ocr').textContent='Loading English text recognition…';
+  try{
+    if(!window.Tesseract)throw Error();
+    worker=await Tesseract.createWorker('eng',1,{logger:m=>{$('ocr').textContent=m.status+' '+Math.round((m.progress||0)*100)+'%'}});
+    const {data}=await worker.recognize(file);let found=0;
+    for(const [k,label] of Object.entries(stats)){
+      const pattern=label.replace(' ','\\s+');
+      const match=data.text.match(new RegExp('\\b'+pattern+'[ \\t:|–-]*(?:\\r?\\n[ \\t]*)?(\\d[\\d,]*)(?![\\w.%])','i'));
+      if(match){try{$('run-'+k).value=numeric(match[1]);found++}catch{}}
+    }
+    $('ocr').textContent=found+' of 4 stats recognized. Check each value against the screenshot.'
+  }catch{$('ocr').textContent='Scan unavailable. Check your connection or enter the visible stats manually.'}
+  finally{busy=false;$('shot').disabled=$('saveRun').disabled=false;if(worker)await worker.terminate()}
+}
+acceptFile('shot',scan);
+$('runForm').onsubmit=e=>{
+  e.preventDefault();if(busy)return;
+  try{const r={mission:$('mission').value,result:$('result').value};
+    for(const k of Object.keys(stats))r[k]=$('run-'+k).value;
+    state.runs.push(normalize(r,state.profile.platform));if(persist())say('Run saved.');e.target.reset();$('preview').hidden=true;URL.revokeObjectURL(previewURL);$('ocr').textContent='Choose another screenshot to scan.';show('dashboard')
+  }catch(err){say(err.message)}
+};
+function parseText(text){
+  return text.trim().split(/\r?\n/).filter(line=>line.trim()).map(line=>{
+    const r=Object.create(null);for(const part of line.split(';')){
+      const match=part.trim().match(/^([^=:]+?)\s*[=:]\s*(.*)$/);if(!match)throw Error('Use field=value pairs separated by semicolons.');
+      const name=match[1].trim().toLowerCase();const k=Object.keys(stats).find(k=>stats[k].toLowerCase()===name)||name;r[k]=match[2]
+    }return r
+  })
+}
+acceptFile('log',async file=>{
+  if(!/\.(json|txt)$/i.test(file.name)||file.size>8*1024*1024)throw Error('Choose a JSON or TXT log under 8 MB.');
+  const text=(await file.text()).trim(),data=/\.json$/i.test(file.name)?JSON.parse(text):parseText(text);
+  const list=Array.isArray(data)?data:data?.runs??[data];if(!Array.isArray(list)||!list.length)throw Error('No run records found.');
+  const runs=list.map((r,i)=>{try{return normalize(r,'PC')}catch(e){throw Error('Record '+(i+1)+': '+e.message+' No runs imported.')}});
+  state.runs=state.runs.concat(runs);if(persist())say('Imported '+runs.length+' runs.');show('dashboard')
+});
+function historyTable(){
+  const q=$('query').value.trim().toLowerCase(),f=$('filter').value;
+  const list=state.runs.filter(r=>r.mission.toLowerCase().includes(q)&&(f==='All results'||r.result===f)).sort((a,b)=>b.date.localeCompare(a.date));
+  $('history').replaceChildren();for(const r of list){const row=$('history').insertRow();for(const v of [new Date(r.date).toLocaleString(),r.mission,r.platform,r.damage,r.kills,r.healing,r.power,r.result])row.insertCell().textContent=v?.toLocaleString()??'—'}
+  $('count').textContent=list.length?list.length+' matching runs':'No matching runs.'
+}
+$('query').oninput=$('filter').onchange=historyTable;
+function dashboard(){
+  const runs=[...state.runs].sort((a,b)=>a.date.localeCompare(b.date)),known=runs.filter(r=>r.result!=='Unknown');
+  $('metrics').replaceChildren();
+  for(const [label,value] of [['Saved runs',runs.length],['Lifetime kills',runs.some(r=>r.kills!==null)?runs.reduce((n,r)=>n+(r.kills??0),0):'—'],['Win rate',known.length?Math.round(100*known.filter(r=>r.result==='Win').length/known.length)+'%':'—']]){
+    const el=document.createElement('div');el.className='card';const name=document.createElement('small'),v=document.createElement('strong');name.textContent=label;v.textContent=value.toLocaleString();el.append(name,v);$('metrics').append(el)
+  }
+  plots.forEach(c=>c.destroy());plots=[];$('charts').replaceChildren();
+  for(const [k,color] of [['damage','#f5b954'],['power','#48cda0']]){
+    const el=document.createElement('div'),title=document.createElement('h3');el.className='card';title.textContent=stats[k];el.append(title);$('charts').append(el);
+    const data=runs.filter(r=>r[k]!==null);
+    if(!window.Chart||!data.length){el.append(!data.length?'Save a run with this stat to start the chart.':'Chart unavailable. Values appear in match history.');continue}
+    const wrap=document.createElement('div'),canvas=document.createElement('canvas');wrap.className='plot';wrap.append(canvas);el.append(wrap);
+    plots.push(new Chart(canvas,{type:'line',data:{datasets:[{label:stats[k],data:data.map(r=>({x:Date.parse(r.date),y:r[k]})),borderColor:color,backgroundColor:color,pointRadius:3}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:items=>new Date(items[0].parsed.x).toLocaleString()}}},scales:{x:{type:'linear',ticks:{maxTicksLimit:4,callback:v=>new Date(v).toLocaleDateString()}},y:{beginAtZero:true}}}}))
+  }
+  historyTable()
+}
+window.addEventListener('load',()=>{if(!$('dashboard').hidden)dashboard()});
+$('backup').onclick=()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'})),a=document.createElement('a');
+  a.href=url;a.download='dungeon-ledger-profile.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+};
+acceptFile('restore',async file=>{
+  const data=validate(JSON.parse(await file.text()));
+  if(!confirm('Replace this browser profile with '+data.profile.player+' and '+data.runs.length+' saved runs?'))return;
+  if(busy)throw Error('Finish the screenshot scan before restoring a profile.');
+  state=data;blocked=false;profileUI();$('runForm').reset();$('preview').hidden=true;$('ocr').textContent='Choose a screenshot to scan.';
+  if(persist())say('Profile restored.');show('dashboard')
+});
+</script>
+</body>
+</html>
