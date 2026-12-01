@@ -29,10 +29,10 @@ main{padding:22px 0}.card,fieldset{background:#161a23ed;border:1px solid var(--l
 <section class="card profile" aria-label="Player profile"><label>Player name<input id="player" maxlength="48"></label><label>Platform<select id="platform"></select></label><label>Power level<input id="power" type="number" min="0" step="1"></label><label>Avatar<select id="avatar"></select></label></section>
 <nav aria-label="Tracker sections"></nav>
 <div id="notice" role="status"></div>
-<section id="scanner" class="columns"><div class="card"><h2>Screenshot scanner</h2><p>Add screenshots from the same run together or in separate batches. Compare any differing values before saving.</p><label class="drop"><b aria-hidden="true">⇧</b>Drop screenshots or browse<input class="file" id="shot" multiple type="file" accept="image/*"></label><div id="previews"></div><p id="ocr" role="status">PNG, JPEG, or WebP · Up to 16 MB each</p></div>
-<form class="card" id="runForm"><h2>Review run</h2><p>Check the numbers before saving. Leave unavailable stats blank.</p><div class="grid" id="fields"></div><p><button class="primary" id="saveRun">Save Run</button></p></form></section>
-<section id="importer" class="card" hidden><h2>PC log &amp; save importer</h2><p>Import structured JSON exports or labeled text logs. Each record needs at least one numeric stat. Native binary saves require conversion.</p><label class="drop"><b aria-hidden="true">⇧</b>Drop a .json or .txt file or browse<input class="file" id="log" type="file" accept=".json,.txt"></label><details><summary>Supported formats and examples</summary><p>JSON accepts a run, an array, or an object with a runs array. TXT accepts one run per line, with fields separated by semicolons. Dates are optional ISO timestamps. Result can be Win, Loss, or Unknown.</p><pre>[{"mission":"Crypt","damage":1200,"kills":43,"healing":80,"power":18,"result":"Win"}]</pre><pre>mission=Crypt; damage=1200; kills=43; healing=80; power=18; result=Win</pre></details></section>
-<section id="dashboard" hidden><div class="metrics" id="metrics"></div><div class="columns" id="charts"></div><div class="card" style="margin-top:14px"><h2>Match history</h2><div class="grid"><label>Search mission<input id="query" type="search"></label><label>Filter result<select id="filter"><option>All results</option><option>Win</option><option>Loss</option><option>Unknown</option></select></label></div><p id="count"></p><div class="scroll"><table><thead><tr><th>Date</th><th>Mission</th><th>Platform</th><th>Damage</th><th>Kills</th><th>Healing</th><th>Power</th><th>Result</th></tr></thead><tbody id="history"></tbody></table></div></div></section>
+<section id="scanner" class="columns"><div class="card"><h2>Screenshot scanner</h2><p>Add screenshots from the same entry together or in separate batches. Compare any differing values before saving.</p><label class="drop"><b aria-hidden="true">⇧</b>Drop screenshots or browse<input class="file" id="shot" multiple type="file" accept="image/*"></label><div id="previews"></div><p id="ocr" role="status">PNG, JPEG, or WebP · Up to 16 MB each</p></div>
+<form class="card" id="runForm"><h2>Review stats</h2><p>Check the numbers before saving. Leave unavailable stats blank.</p><div class="grid" id="fields"></div><p><button class="primary" id="saveRun">Save entry</button></p></form></section>
+<section id="importer" class="card" hidden><h2>PC log &amp; save importer</h2><p>Import structured JSON exports or labeled text logs. Each record needs at least one numeric stat. Native binary saves require conversion.</p><label class="drop"><b aria-hidden="true">⇧</b>Drop a .json or .txt file or browse<input class="file" id="log" type="file" accept=".json,.txt"></label><details><summary>Supported formats and examples</summary><p>JSON accepts an entry, an array, or an object with a runs array. TXT accepts one entry per line, with fields separated by semicolons. Dates are optional ISO timestamps. Result can be Win, Loss, or Unknown.</p><pre>[{"name":"Inventory check","damage":1200,"kills":43,"healing":80,"power":18,"result":"Win"}]</pre><pre>name=Inventory check; damage=1200; kills=43; healing=80; power=18; result=Win</pre></details></section>
+<section id="dashboard" hidden><div class="metrics" id="metrics"></div><div class="columns" id="charts"></div><div class="card" style="margin-top:14px"><h2>Stat history</h2><div class="grid"><label>Search entries<input id="query" type="search"></label><label>Filter result<select id="filter"><option>All results</option><option>Win</option><option>Loss</option><option>Unknown</option></select></label></div><p id="count"></p><div class="scroll"><table><thead><tr><th>Date</th><th>Entry name</th><th>Platform</th><th>Damage</th><th>Kills</th><th>Healing</th><th>Power</th><th>Result</th></tr></thead><tbody id="history"></tbody></table></div></div></section>
 <section id="loadout" class="card" hidden><h2>Build &amp; gear loadout</h2><p>Record your equipped items and enchantments. Changes save as you type.</p><div class="grid" id="gear"></div></section>
 </main><footer>Independent fan-made tracker · Profiles stay in this browser. Export a backup to move devices.</footer>
 <script>
@@ -57,7 +57,7 @@ function normalize(r,platform){
   if(!r||typeof r!=='object'||Array.isArray(r))throw Error('Expected a run record.');
   const date=r.date===undefined?new Date():new Date(string(r.date,64));
   if(!Number.isFinite(+date))throw Error('Invalid run date.');
-  const run={date:date.toISOString(),mission:string(r.mission??'',100).trim()||'Unnamed mission',platform:choice(r.platform??platform,platforms),result:choice(r.result??'Unknown',outcomes)};
+  const run={date:date.toISOString(),mission:string(r.name??r.mission??'',100).trim()||'Stat entry',platform:choice(r.platform??platform,platforms),result:choice(r.result??'Unknown',outcomes)};
   for(const [k,label] of Object.entries(stats))run[k]=numeric(r[k]??r[label]);
   if(Object.keys(stats).every(k=>run[k]===null))throw Error('Enter at least one stat.');
   return run
@@ -77,8 +77,8 @@ function input(parent,title,id,type='text',max=100){
   label.textContent=title;if(el.tagName==='INPUT'){el.type=type;el.maxLength=max;if(type==='number'){el.min=0;el.step=1}}
   el.id=id;label.append(el);parent.append(label);return el
 }
-input($('fields'),'Mission','mission');
-options(input($('fields'),'Result','result','select'),outcomes);
+input($('fields'),'Entry name (optional)','mission');
+options(input($('fields'),'Result (optional)','result','select'),outcomes);
 for(const [k,title] of Object.entries(stats))input($('fields'),title,'run-'+k,'number');
 function profileUI(){
   for(const [k,v] of Object.entries(state.profile))$(k).value=v??'';
@@ -156,7 +156,7 @@ async function scan(files){
     for(const {file,summary} of queue.splice(0))summary.textContent=file.name+' — scanner unavailable. Enter stats manually.'
   }finally{
     busy=false;$('saveRun').disabled=false;
-    $('ocr').textContent='Review the stats, add more screenshots, or save this run.';
+    $('ocr').textContent='Review the stats, add more screenshots, or save this entry.';
     if(worker)await worker.terminate()
   }
 }
@@ -165,7 +165,7 @@ $('runForm').onsubmit=e=>{
   e.preventDefault();if(busy)return;
   try{const r={mission:$('mission').value,result:$('result').value};
     for(const k of Object.keys(stats))r[k]=$('run-'+k).value;
-    state.runs.push(normalize(r,state.profile.platform));if(persist())say('Run saved.');e.target.reset();clearScreenshots();show('dashboard')
+    state.runs.push(normalize(r,state.profile.platform));if(persist())say('Entry saved.');e.target.reset();clearScreenshots();show('dashboard')
   }catch(err){say(err.message)}
 };
 function parseText(text){
@@ -187,20 +187,20 @@ function historyTable(){
   const q=$('query').value.trim().toLowerCase(),f=$('filter').value;
   const list=state.runs.filter(r=>r.mission.toLowerCase().includes(q)&&(f==='All results'||r.result===f)).sort((a,b)=>b.date.localeCompare(a.date));
   $('history').replaceChildren();for(const r of list){const row=$('history').insertRow();for(const v of [new Date(r.date).toLocaleString(),r.mission,r.platform,r.damage,r.kills,r.healing,r.power,r.result])row.insertCell().textContent=v?.toLocaleString()??'—'}
-  $('count').textContent=list.length?list.length+' matching runs':'No matching runs.'
+  $('count').textContent=list.length?list.length+' matching entries':'No matching entries.'
 }
 $('query').oninput=$('filter').onchange=historyTable;
 function dashboard(){
   const runs=[...state.runs].sort((a,b)=>a.date.localeCompare(b.date)),known=runs.filter(r=>r.result!=='Unknown');
   $('metrics').replaceChildren();
-  for(const [label,value] of [['Saved runs',runs.length],['Lifetime kills',runs.some(r=>r.kills!==null)?runs.reduce((n,r)=>n+(r.kills??0),0):'—'],['Win rate',known.length?Math.round(100*known.filter(r=>r.result==='Win').length/known.length)+'%':'—']]){
+  for(const [label,value] of [['Saved entries',runs.length],['Lifetime kills',runs.some(r=>r.kills!==null)?runs.reduce((n,r)=>n+(r.kills??0),0):'—'],['Win rate',known.length?Math.round(100*known.filter(r=>r.result==='Win').length/known.length)+'%':'—']]){
     const el=document.createElement('div');el.className='card';const name=document.createElement('small'),v=document.createElement('strong');name.textContent=label;v.textContent=value.toLocaleString();el.append(name,v);$('metrics').append(el)
   }
   plots.forEach(c=>c.destroy());plots=[];$('charts').replaceChildren();
   for(const [k,color] of [['damage','#f5b954'],['power','#48cda0']]){
     const el=document.createElement('div'),title=document.createElement('h3');el.className='card';title.textContent=stats[k];el.append(title);$('charts').append(el);
     const data=runs.filter(r=>r[k]!==null);
-    if(!window.Chart||!data.length){el.append(!data.length?'Save a run with this stat to start the chart.':'Chart unavailable. Values appear in match history.');continue}
+    if(!window.Chart||!data.length){el.append(!data.length?'Save an entry with this stat to start the chart.':'Chart unavailable. Values appear in stat history.');continue}
     const wrap=document.createElement('div'),canvas=document.createElement('canvas');wrap.className='plot';wrap.append(canvas);el.append(wrap);
     plots.push(new Chart(canvas,{type:'line',data:{datasets:[{label:stats[k],data:data.map(r=>({x:Date.parse(r.date),y:r[k]})),borderColor:color,backgroundColor:color,pointRadius:3}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:items=>new Date(items[0].parsed.x).toLocaleString()}}},scales:{x:{type:'linear',ticks:{maxTicksLimit:4,callback:v=>new Date(v).toLocaleDateString()}},y:{beginAtZero:true}}}}))
   }
