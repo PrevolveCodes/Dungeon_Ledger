@@ -29,7 +29,7 @@ main{padding:22px 0}.card,fieldset{background:#161a23ed;border:1px solid var(--l
 <section class="card profile" aria-label="Player profile"><label>Player name<input id="player" maxlength="48"></label><label>Platform<select id="platform"></select></label><label>Power level<input id="power" type="number" min="0" step="1"></label><label>Avatar<select id="avatar"></select></label></section>
 <nav aria-label="Tracker sections"></nav>
 <div id="notice" role="status"></div>
-<section id="scanner" class="columns"><div class="card"><h2>Screenshot scanner</h2><p>Choose an English mission summary or inventory image from your PC, Switch transfer, PS App, or Xbox app.</p><label class="drop"><b aria-hidden="true">⇧</b>Drop a screenshot or browse<input class="file" id="shot" type="file" accept="image/*"></label><img id="preview" class="preview" alt="Selected screenshot" hidden><p id="ocr" role="status">PNG, JPEG, or WebP · Up to 16 MB</p></div>
+<section id="scanner" class="columns"><div class="card"><h2>Screenshot scanner</h2><p>Add screenshots from the same run together or in separate batches. Compare any differing values before saving.</p><label class="drop"><b aria-hidden="true">⇧</b>Drop screenshots or browse<input class="file" id="shot" multiple type="file" accept="image/*"></label><div id="previews"></div><p id="ocr" role="status">PNG, JPEG, or WebP · Up to 16 MB each</p></div>
 <form class="card" id="runForm"><h2>Review run</h2><p>Check the numbers before saving. Leave unavailable stats blank.</p><div class="grid" id="fields"></div><p><button class="primary" id="saveRun">Save Run</button></p></form></section>
 <section id="importer" class="card" hidden><h2>PC log &amp; save importer</h2><p>Import structured JSON exports or labeled text logs. Each record needs at least one numeric stat. Native binary saves require conversion.</p><label class="drop"><b aria-hidden="true">⇧</b>Drop a .json or .txt file or browse<input class="file" id="log" type="file" accept=".json,.txt"></label><details><summary>Supported formats and examples</summary><p>JSON accepts a run, an array, or an object with a runs array. TXT accepts one run per line, with fields separated by semicolons. Dates are optional ISO timestamps. Result can be Win, Loss, or Unknown.</p><pre>[{"mission":"Crypt","damage":1200,"kills":43,"healing":80,"power":18,"result":"Win"}]</pre><pre>mission=Crypt; damage=1200; kills=43; healing=80; power=18; result=Win</pre></details></section>
 <section id="dashboard" hidden><div class="metrics" id="metrics"></div><div class="columns" id="charts"></div><div class="card" style="margin-top:14px"><h2>Match history</h2><div class="grid"><label>Search mission<input id="query" type="search"></label><label>Filter result<select id="filter"><option>All results</option><option>Win</option><option>Loss</option><option>Unknown</option></select></label></div><p id="count"></p><div class="scroll"><table><thead><tr><th>Date</th><th>Mission</th><th>Platform</th><th>Damage</th><th>Kills</th><th>Healing</th><th>Power</th><th>Result</th></tr></thead><tbody id="history"></tbody></table></div></div></section>
@@ -43,7 +43,7 @@ const slots=['Melee weapon','Ranged weapon','Armor','Artifact 1','Artifact 2','A
 const stats={damage:'Damage Dealt',kills:'Enemies Defeated',healing:'Healing Done',power:'Power Level'};
 const key='dungeon-ledger-v1', outcomes=['Unknown','Win','Loss'];
 const fresh=()=>({version:1,profile:{player:'Adventurer',platform:'PC',power:null,avatar:avatars[0]},gear:slots.map(()=>({item:'',enchants:''})),runs:[]});
-let state=fresh(), plots=[], busy=false, blocked=false, previewURL;
+let state=fresh(), plots=[], busy=false, blocked=false;
 function say(message){$('notice').textContent=message}
 function persist(){try{if(blocked)throw Error();localStorage.setItem(key,JSON.stringify(state));return true}catch{say('Local saving is unavailable. Export your profile before leaving.');return false}}
 function numeric(value){
@@ -104,37 +104,68 @@ for(const [id,title] of Object.entries(sections)){
 show('scanner');
 function acceptFile(id,action){
   const el=$(id),zone=el.parentElement;
-  async function handle(file){if(!file)return;try{await action(file)}catch(e){say(e.message)}finally{el.value=''}}
-  el.onchange=()=>handle(el.files[0]);
+  async function handle(files){const batch=Array.from(files);if(!batch.length)return;try{await action(el.multiple?batch:batch[0])}catch(e){say(e.message)}finally{el.value=''}}
+  el.onchange=()=>handle(el.files);
   if(!zone.classList.contains('drop'))return;
   zone.ondragover=e=>{e.preventDefault();zone.classList.add('over')};zone.ondragleave=()=>zone.classList.remove('over');
-  zone.ondrop=e=>{e.preventDefault();zone.classList.remove('over');handle(e.dataTransfer.files[0])}
+  zone.ondrop=e=>{e.preventDefault();zone.classList.remove('over');handle(e.dataTransfer.files)}
 }
-async function scan(file){
-  if(busy)return;if(!file.type.startsWith('image/')||file.size>16*1024*1024)throw Error('Choose an image under 16 MB.');
-  busy=true;$('shot').disabled=$('saveRun').disabled=true;
-  Object.keys(stats).forEach(k=>$('run-'+k).value='');
-  URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(file);$('preview').src=previewURL;$('preview').hidden=false;
-  let worker;$('ocr').textContent='Loading English text recognition…';
+const queue=[];
+function clearScreenshots(){
+  for(const img of $('previews').querySelectorAll('img'))URL.revokeObjectURL(img.src);
+  $('previews').replaceChildren();$('ocr').textContent='PNG, JPEG, or WebP · Up to 16 MB each'
+}
+async function scan(files){
+  for(const file of files){
+    const entry=document.createElement('details'),summary=document.createElement('summary');
+    entry.append(summary);$('previews').append(entry);
+    if(!file.type.startsWith('image/')||file.size>16*1024*1024){
+      summary.textContent=file.name+' — skipped (choose an image under 16 MB)';continue
+    }
+    const img=document.createElement('img');img.className='preview';img.alt=file.name;
+    img.src=URL.createObjectURL(file);entry.append(img);
+    summary.textContent=file.name+' — queued';queue.push({file,summary,entry})
+  }
+  if(busy||!queue.length)return;
+  busy=true;$('saveRun').disabled=true;
+  let worker,activeName='';
   try{
-    if(!window.Tesseract)throw Error();
-    worker=await Tesseract.createWorker('eng',1,{logger:m=>{$('ocr').textContent=m.status+' '+Math.round((m.progress||0)*100)+'%'}});
-    const {data}=await worker.recognize(file);let found=0;
-    for(const [k,label] of Object.entries(stats)){
+    worker=await Tesseract.createWorker('eng',1,{logger:m=>{
+      $('ocr').textContent=(activeName?activeName+' · ':'')+m.status+' '+Math.round((m.progress||0)*100)+'%'
+    }});
+    while(queue.length){
+      const {file,summary,entry}=queue.shift();activeName=file.name;summary.textContent=file.name+' — scanning';
+      try{
+        const {data}=await worker.recognize(file);const readings=[],conflicts=[];
+        for(const [k,label] of Object.entries(stats)){
       const pattern=label.replace(' ','\\s+');
       const match=data.text.match(new RegExp('\\b'+pattern+'[ \\t:|–-]*(?:\\r?\\n[ \\t]*)?(\\d[\\d,]*)(?![\\w.%])','i'));
-      if(match){try{$('run-'+k).value=numeric(match[1]);found++}catch{}}
+          if(!match)continue;
+          let n;try{n=numeric(match[1])}catch{continue}
+          const field=$('run-'+k);
+          if(field.value==='')field.value=n;
+          else if(Number(field.value)!==n)conflicts.push(label);
+          readings.push(label+' '+n)
+        }
+        summary.textContent=file.name+' — '+(conflicts.length?'check '+conflicts.join(', '):readings.length+' stats found');
+        const note=document.createElement('p');note.textContent=readings.join(' · ')||'No matching labels found.';
+        entry.append(note);if(conflicts.length)entry.open=true
+      }catch{summary.textContent=file.name+' — scan failed. Enter its stats manually.'}
     }
-    $('ocr').textContent=found+' of 4 stats recognized. Check each value against the screenshot.'
-  }catch{$('ocr').textContent='Scan unavailable. Check your connection or enter the visible stats manually.'}
-  finally{busy=false;$('shot').disabled=$('saveRun').disabled=false;if(worker)await worker.terminate()}
+  }catch{
+    for(const {file,summary} of queue.splice(0))summary.textContent=file.name+' — scanner unavailable. Enter stats manually.'
+  }finally{
+    busy=false;$('saveRun').disabled=false;
+    $('ocr').textContent='Review the stats, add more screenshots, or save this run.';
+    if(worker)await worker.terminate()
+  }
 }
 acceptFile('shot',scan);
 $('runForm').onsubmit=e=>{
   e.preventDefault();if(busy)return;
   try{const r={mission:$('mission').value,result:$('result').value};
     for(const k of Object.keys(stats))r[k]=$('run-'+k).value;
-    state.runs.push(normalize(r,state.profile.platform));if(persist())say('Run saved.');e.target.reset();$('preview').hidden=true;URL.revokeObjectURL(previewURL);$('ocr').textContent='Choose another screenshot to scan.';show('dashboard')
+    state.runs.push(normalize(r,state.profile.platform));if(persist())say('Run saved.');e.target.reset();clearScreenshots();show('dashboard')
   }catch(err){say(err.message)}
 };
 function parseText(text){
@@ -184,7 +215,7 @@ acceptFile('restore',async file=>{
   const data=validate(JSON.parse(await file.text()));
   if(!confirm('Replace this browser profile with '+data.profile.player+' and '+data.runs.length+' saved runs?'))return;
   if(busy)throw Error('Finish the screenshot scan before restoring a profile.');
-  state=data;blocked=false;profileUI();$('runForm').reset();$('preview').hidden=true;$('ocr').textContent='Choose a screenshot to scan.';
+  state=data;blocked=false;profileUI();$('runForm').reset();clearScreenshots();
   if(persist())say('Profile restored.');show('dashboard')
 });
 </script>
